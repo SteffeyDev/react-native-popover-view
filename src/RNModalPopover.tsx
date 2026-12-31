@@ -15,13 +15,26 @@ export default class RNModalPopover extends Component<RNModalPopoverProps, Modal
     visible: false
   }
 
-  private static isShowingInModal = false;
+  // Track each modal separately so a delayed close cannot release a newer one.
+  private static readonly shownModals = new Set<RNModalPopover>();
+  private static get isShowingInModal(): boolean {
+    return RNModalPopover.shownModals.size > 0;
+  }
+
+  private mounted = false;
 
   componentDidMount(): void {
+    this.mounted = true;
     if (this.props.isVisible) {
       if (RNModalPopover.isShowingInModal) console.warn(MULTIPLE_POPOVER_WARNING);
       else this.setState({ visible: true });
     }
+  }
+
+  componentWillUnmount(): void {
+    this.mounted = false;
+    // BasePopover may be removed before its entry animation starts.
+    RNModalPopover.shownModals.delete(this);
   }
 
   componentDidUpdate(prevProps: RNModalPopoverProps, prevState: ModalPopoverState): void {
@@ -56,14 +69,14 @@ export default class RNModalPopover extends Component<RNModalPopoverProps, Modal
         visible={visible}
         statusBarTranslucent={statusBarTranslucent ?? DEFAULT_STATUS_BAR_TRANSLUCENT}
         onShow={() => {
-          RNModalPopover.isShowingInModal = true;
+          if (this.mounted) RNModalPopover.shownModals.add(this);
         }}
         // Handles android back button
         onRequestClose={onRequestClose}>
         <AdaptivePopover
           {...this.props}
           onCloseStart={() => {
-            RNModalPopover.isShowingInModal = false;
+            RNModalPopover.shownModals.delete(this);
             if (onCloseStart) onCloseStart();
           }}
           onCloseComplete={() => this.setState({ visible: false })}
