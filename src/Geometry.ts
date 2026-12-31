@@ -554,12 +554,12 @@ function computeAutoGeometry(options: ComputeGeometryAutoProps): Geometry | null
     debug,
     arrowSize
   } = options;
-  
+
   // Directional helpers apply offsets in place; keep the fallback source unchanged.
   const trialOptions = previousPlacement && options.offset
     ? { ...options, fromRect: Rect.clone(fromRect) }
     : options;
-  
+
   // Keep same placement if possible (left/right)
   if (previousPlacement === Placement.LEFT || previousPlacement === Placement.RIGHT) {
     const geom = previousPlacement === Placement.LEFT
