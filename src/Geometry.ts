@@ -72,6 +72,7 @@ export class Geometry {
 export function computeGeometry(options: ComputeGeometryProps): Geometry {
   const {
     requestedContentSize,
+    fromRect: sourceRect,
     placement,
     displayArea,
     debug,
@@ -83,11 +84,9 @@ export function computeGeometry(options: ComputeGeometryProps): Geometry {
 
   let newGeom = null;
 
-  // Make copy so doesn't modify original
-  const fromRect = options.fromRect
-    ? Rect.clone(options.fromRect)
-    : null;
-  if (fromRect && options.fromRect instanceof Rect) {
+  // Directional helpers apply offsets to a working copy.
+  let fromRect = sourceRect ? Rect.clone(sourceRect) : null;
+  if (fromRect && sourceRect instanceof Rect) {
 
     const borderRadius = getBorderRadius(popoverStyle);
 
@@ -122,6 +121,8 @@ export function computeGeometry(options: ComputeGeometryProps): Geometry {
         break;
       default:
         newGeom = computeAutoGeometry({ ...options, fromRect, borderRadius });
+        // A centered fallback must ignore the offset regardless of which side AUTO tried.
+        fromRect = sourceRect;
     }
 
     debug('computeGeometry - initial chosen geometry', newGeom);

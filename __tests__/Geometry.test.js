@@ -67,3 +67,31 @@ test('auto keeps a previous side that still fits even when another has more spac
   expect(next.placement).toBe(Placement.TOP);
   expect(next.anchorPoint.y).toBe(180);
 });
+
+test.each([[Placement.TOP, 340], [Placement.BOTTOM, 60]])(
+  'auto stays centered inside the source after leaving %s as horizontal insets change',
+  (side, y) => {
+    const fromRect = new Rect(0, y, 360, 240);
+    const layout = (inset, previousPlacement) => computeGeometry({
+      displayArea: new Rect(inset, 0, 360 - 2 * inset, 640),
+      requestedContentSize: new Size(310, 100),
+      fromRect,
+      placement: Placement.AUTO,
+      previousPlacement,
+      offset: 20,
+      arrowSize: DEFAULT_ARROW_SIZE,
+      popoverStyle: {},
+      debug: () => {}
+    });
+
+    const first = layout(0, Placement.AUTO);
+    expect(first.placement).toBe(side);
+    const centered = layout(20, first.placement);
+    const next = layout(21, centered.placement);
+    for (const geom of [centered, next]) {
+      expect(geom.placement).toBe(Placement.FLOATING);
+      expect(geom.popoverOrigin).toEqual({ x: 25, y: y + 70 });
+      expect(geom.anchorPoint).toEqual({ x: 180, y: y + 120 });
+    }
+  }
+);
