@@ -554,12 +554,17 @@ function computeAutoGeometry(options: ComputeGeometryAutoProps): Geometry | null
     debug,
     arrowSize
   } = options;
-
+  
+  // Directional helpers apply offsets in place; keep the fallback source unchanged.
+  const trialOptions = previousPlacement && options.offset
+    ? { ...options, fromRect: Rect.clone(fromRect) }
+    : options;
+  
   // Keep same placement if possible (left/right)
   if (previousPlacement === Placement.LEFT || previousPlacement === Placement.RIGHT) {
     const geom = previousPlacement === Placement.LEFT
-      ? computeLeftGeometry(options)
-      : computeRightGeometry(options);
+      ? computeLeftGeometry(trialOptions)
+      : computeRightGeometry(trialOptions);
     debug('computeAutoGeometry - Left/right tryping to keep same, geometry', geom);
     if (!geom.viewLargerThanDisplayArea.width) return geom;
   }
@@ -567,8 +572,8 @@ function computeAutoGeometry(options: ComputeGeometryAutoProps): Geometry | null
   // Keep same placement if possible (top/bottom)
   if (previousPlacement === Placement.TOP || previousPlacement === Placement.BOTTOM) {
     const geom = previousPlacement === Placement.TOP
-      ? computeTopGeometry(options)
-      : computeBottomGeometry(options);
+      ? computeTopGeometry(trialOptions)
+      : computeBottomGeometry(trialOptions);
     debug('computeAutoGeometry - Top/bottom tryping to keep same, geometry', geom);
     if (!geom.viewLargerThanDisplayArea.height) return geom;
   }
