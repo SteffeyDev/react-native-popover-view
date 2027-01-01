@@ -72,6 +72,7 @@ export class Geometry {
 export function computeGeometry(options: ComputeGeometryProps): Geometry {
   const {
     requestedContentSize,
+    fromRect: sourceRect,
     placement,
     displayArea,
     debug,
@@ -83,11 +84,9 @@ export function computeGeometry(options: ComputeGeometryProps): Geometry {
 
   let newGeom = null;
 
-  // Make copy so doesn't modify original
-  const fromRect = options.fromRect
-    ? Rect.clone(options.fromRect)
-    : null;
-  if (fromRect && options.fromRect instanceof Rect) {
+  // Directional helpers apply offsets to a working copy.
+  let fromRect = sourceRect ? Rect.clone(sourceRect) : null;
+  if (fromRect && sourceRect instanceof Rect) {
 
     const borderRadius = getBorderRadius(popoverStyle);
 
@@ -122,6 +121,8 @@ export function computeGeometry(options: ComputeGeometryProps): Geometry {
         break;
       default:
         newGeom = computeAutoGeometry({ ...options, fromRect, borderRadius });
+        // A centered fallback must ignore the offset regardless of which side AUTO tried.
+        fromRect = sourceRect;
     }
 
     debug('computeGeometry - initial chosen geometry', newGeom);
@@ -555,11 +556,16 @@ function computeAutoGeometry(options: ComputeGeometryAutoProps): Geometry | null
     arrowSize
   } = options;
 
+  // Directional helpers apply offsets in place; keep the fallback source unchanged.
+  const trialOptions = previousPlacement && options.offset
+    ? { ...options, fromRect: Rect.clone(fromRect) }
+    : options;
+
   // Keep same placement if possible (left/right)
   if (previousPlacement === Placement.LEFT || previousPlacement === Placement.RIGHT) {
     const geom = previousPlacement === Placement.LEFT
-      ? computeLeftGeometry(options)
-      : computeRightGeometry(options);
+      ? computeLeftGeometry(trialOptions)
+      : computeRightGeometry(trialOptions);
     debug('computeAutoGeometry - Left/right tryping to keep same, geometry', geom);
     if (!geom.viewLargerThanDisplayArea.width) return geom;
   }
@@ -567,8 +573,8 @@ function computeAutoGeometry(options: ComputeGeometryAutoProps): Geometry | null
   // Keep same placement if possible (top/bottom)
   if (previousPlacement === Placement.TOP || previousPlacement === Placement.BOTTOM) {
     const geom = previousPlacement === Placement.TOP
-      ? computeTopGeometry(options)
-      : computeBottomGeometry(options);
+      ? computeTopGeometry(trialOptions)
+      : computeBottomGeometry(trialOptions);
     debug('computeAutoGeometry - Top/bottom tryping to keep same, geometry', geom);
     if (!geom.viewLargerThanDisplayArea.height) return geom;
   }
